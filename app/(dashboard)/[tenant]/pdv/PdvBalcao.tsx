@@ -1,4 +1,5 @@
 'use client'
+import { atualizarACada } from '@/lib/atualizacaoAutomatica'
 import { useState, useRef, useEffect, useMemo } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { Search, X, Plus, Minus, Trash2, CheckCircle, Loader2, ShoppingCart, ChevronDown, ChevronUp, ChevronLeft, ChevronRight, Gift, Tag, Printer } from 'lucide-react'
@@ -165,7 +166,7 @@ export default function PdvBalcao({ tenantSlug, modo = 'balcao' }: Props) {
     queryKey: ['caixa', tenantSlug, numeroCaixa],
     queryFn:  async () => (await fetch(`/api/${tenantSlug}/caixa?numeroCaixa=${numeroCaixa ?? ''}`)).json(),
     enabled:  turnoObrigatorio,
-    refetchInterval: turnoObrigatorio ? 60000 : false,
+    refetchInterval: turnoObrigatorio ? atualizarACada(60000) : false,
   })
   const turnoAberto = turnoRaw?.data?.meu ?? null
   const caixaTravado = turnoObrigatorio && !turnoAberto

@@ -1,4 +1,5 @@
 'use client'
+import { atualizarACada } from '@/lib/atualizacaoAutomatica'
 // ESTE ARQUIVO VAI EM: components/modules/caixa/PainelCaixa.tsx
 //
 // CONTROLE DE CAIXA — abrir, sangrar, suprir e fechar.
@@ -74,7 +75,7 @@ export default function PainelCaixa({ tenantSlug, operador = '', qtdCaixas = 1, 
   const { data: raw } = useQuery({
     queryKey: ['caixa', tenantSlug, numeroCaixa],
     queryFn:  async () => (await fetch(`${api}?numeroCaixa=${numeroCaixa ?? ''}`)).json(),
-    refetchInterval: 60000,
+    refetchInterval: atualizarACada(60000),
   })
   const turno = raw?.data?.meu ?? null
 

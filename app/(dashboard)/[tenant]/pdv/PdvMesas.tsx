@@ -1,4 +1,5 @@
 'use client'
+import { atualizarACada } from '@/lib/atualizacaoAutomatica'
 // app/(dashboard)/[tenant]/pdv/PdvMesas.tsx
 //
 // Grade de mesas — uma mesa PODE TER MAIS DE UMA comanda aberta ao mesmo
@@ -58,7 +59,7 @@ export default function PdvMesas({ tenantSlug, onAbrirComanda }: Props) {
   const { data: comandasRaw, isLoading } = useQuery({
     queryKey: ['pdv-mesas-comandas', tenantSlug],
     queryFn:  async () => (await fetch(`/api/${tenantSlug}/comandas?status=aberta`)).json(),
-    refetchInterval: 15000,
+    refetchInterval: atualizarACada(15000),
   })
 
   const novaComandaMut = useMutation({

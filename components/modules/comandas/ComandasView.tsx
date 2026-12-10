@@ -1,4 +1,5 @@
 'use client'
+import { atualizarACada } from '@/lib/atualizacaoAutomatica'
 // ESTE ARQUIVO VAI EM: components/modules/comandas/ComandasView.tsx
 import { useState, useRef } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
@@ -46,7 +47,7 @@ export default function ComandasView({ tenantSlug }: Props) {
       const res = await fetch(`${apiBase}?${params}`)
       return res.json()
     },
-    refetchInterval: 15000,
+    refetchInterval: atualizarACada(15000),
   })
 
   const { data: comandaData, isLoading: loadingComanda } = useQuery({
@@ -57,7 +58,7 @@ export default function ComandasView({ tenantSlug }: Props) {
       return res.json()
     },
     enabled: !!comandaAtiva?.comandaId,
-    refetchInterval: 5000,
+    refetchInterval: atualizarACada(5000),
   })
 
   const { data: produtosData } = useQuery({
