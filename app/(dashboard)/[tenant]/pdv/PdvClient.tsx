@@ -1,4 +1,5 @@
 'use client'
+import { atualizarACada } from '@/lib/atualizacaoAutomatica'
 // app/(dashboard)/[tenant]/pdv/PdvClient.tsx
 
 import { useState, useRef, useEffect, useCallback } from 'react'
@@ -81,14 +82,14 @@ export default function PdvClient({ tenantSlug }: Props) {
     queryKey: ['pdv-comandas', tenantSlug],
     queryFn:  async () => (await fetch(`/api/${tenantSlug}/comandas?status=aberta`)).json(),
     enabled: aba === 'comanda',
-    refetchInterval: 10000,
+    refetchInterval: atualizarACada(10000),
   })
 
   const { data: comandaDetalheRaw, refetch: refetchDetalhe } = useQuery({
     queryKey: ['pdv-comanda-detalhe', tenantSlug, comandaId],
     queryFn:  async () => (await fetch(`/api/${tenantSlug}/comandas/${comandaId}`)).json(),
     enabled: !!comandaId,
-    refetchInterval: 5000,
+    refetchInterval: atualizarACada(5000),
   })
 
   // ── Mutations ────────────────────────────────────────────────────────────

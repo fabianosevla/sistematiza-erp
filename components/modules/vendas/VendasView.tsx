@@ -1,4 +1,5 @@
 'use client'
+import { atualizarACada } from '@/lib/atualizacaoAutomatica'
 import { casaFiltro, LIMITE_LISTA_COMPLETA, opcoesDasColunas, paginarLocal } from '@/lib/filtroColuna'
 import { useMemo, useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
@@ -189,7 +190,7 @@ export default function VendasView({ tenantSlug }: Props) {
   const { data: kpisData } = useQuery({
     queryKey: ['vendas-kpis', tenantSlug],
     queryFn:  async () => (await fetch(`${api}?tipo=kpis`)).json(),
-    refetchInterval: 30000,
+    refetchInterval: atualizarACada(30000),
   })
 
   const { data: produtosRaw } = useQuery({

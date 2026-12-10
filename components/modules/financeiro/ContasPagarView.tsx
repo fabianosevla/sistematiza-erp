@@ -1,4 +1,5 @@
 'use client'
+import { atualizarACada } from '@/lib/atualizacaoAutomatica'
 // components/modules/financeiro/ContasPagarView.tsx
 
 import { casaFiltro, LIMITE_LISTA_COMPLETA, paginarLocal } from '@/lib/filtroColuna'
@@ -65,7 +66,7 @@ export default function ContasPagarView({ tenantSlug }: Props) {
   const { data: kpisRaw } = useQuery({
     queryKey: ['contas-pagar-kpis', tenantSlug],
     queryFn:  async () => (await fetch(`${api}?tipo=kpis`)).json(),
-    refetchInterval: 30000,
+    refetchInterval: atualizarACada(30000),
   })
 
   const { data: listRaw, isLoading } = useQuery({

@@ -1,4 +1,5 @@
 ﻿'use client'
+import { atualizarACada } from '@/lib/atualizacaoAutomatica'
 import { casaFiltro, LIMITE_LISTA_COMPLETA, paginarLocal } from '@/lib/filtroColuna'
 import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
@@ -57,7 +58,7 @@ export default function FiscalView({ tenantSlug }: Props) {
   const { data: turnoData } = useQuery({
     queryKey: ['turno', tenantSlug],
     queryFn:  async () => (await fetch(`${api}?turno=true`)).json(),
-    refetchInterval: 30000,
+    refetchInterval: atualizarACada(30000),
   })
 
   // A listagem segue a aba aberta (NFC-e ou NF-e), não o `filtroTipo` — esse

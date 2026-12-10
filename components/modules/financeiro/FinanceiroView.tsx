@@ -1,4 +1,5 @@
 'use client'
+import { atualizarACada } from '@/lib/atualizacaoAutomatica'
 import { casaFiltro } from '@/lib/filtroColuna'
 import { useState } from 'react'
 import { CATEGORIAS_DESPESA } from '@/lib/financeiro/categorias'
@@ -151,7 +152,7 @@ export default function FinanceiroView({ tenantSlug, somenteDespesas = false }: 
   const { data: kpisRaw } = useQuery({
     queryKey: ['fin-kpis', tenantSlug, mes, ano],
     queryFn:  async () => (await fetch(`${api}?tipo=kpis&mes=${mes}&ano=${ano}`)).json(),
-    refetchInterval: 60000,
+    refetchInterval: atualizarACada(60000),
   })
 
   const { data: despesasRaw, isLoading: loadDespesas } = useQuery({

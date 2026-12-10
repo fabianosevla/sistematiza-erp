@@ -1,4 +1,5 @@
 'use client'
+import { atualizarACada } from '@/lib/atualizacaoAutomatica'
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useUser } from '@clerk/nextjs'
@@ -465,7 +466,7 @@ export default function DashboardHome({ tenantSlug }: Props) {
       if (!res.ok) return null
       return res.json()
     },
-    refetchInterval: 60000,
+    refetchInterval: atualizarACada(60000),
     retry: false,
   })
 

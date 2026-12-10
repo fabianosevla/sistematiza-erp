@@ -1,4 +1,5 @@
 'use client'
+import { atualizarACada } from '@/lib/atualizacaoAutomatica'
 // components/modules/financeiro/ContasReceberView.tsx
 // Espelho de ContasPagarView mas para recebimentos
 
@@ -88,7 +89,7 @@ export default function ContasReceberView({ tenantSlug }: Props) {
   const { data: kpisRaw } = useQuery({
     queryKey: ['contas-receber-kpis', tenantSlug],
     queryFn:  async () => (await fetch(`${api}?tipo=kpis`)).json(),
-    refetchInterval: 30000,
+    refetchInterval: atualizarACada(30000),
   })
 
   const { data: listRaw, isLoading } = useQuery({
