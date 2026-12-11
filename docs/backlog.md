@@ -36,6 +36,46 @@ por suposição.
 
 ---
 
+## Migração do banco AWS RDS → Neon (feita em 10/12/2026 à noite)
+
+**Feito.** Produção roda no Neon desde 10/12/2026, por volta das 22h.
+
+- Neon: projeto `sistematiza-db`, Postgres 18.7, região AWS US East 1, plano
+  Free (1 GB; 100 CU-horas por mês). Endpoint **direto**, sem `-pooler`: o
+  `SET search_path` por tenant não funciona com o pooler.
+- Copiado com `pg_dump`/`pg_restore` 18. O banco tinha 37 MB e o dump 2,6 MB.
+  `scripts/conferir-migracao-banco.js` conferiu 290 tabelas e 290
+  sequências, sem diferença.
+- Vercel: `DB_HOST`, `DB_NAME`, `DB_USER` e `DB_PASSWORD` apontam para o
+  Neon. Login, leitura e gravação foram testados.
+- A senha master do RDS foi trocada na migração. A do `.env.local` estava
+  desatualizada e a da Vercel é Sensitive, sem como ler.
+- O backup `zaghi.dump` está na pasta de usuário do Fabiano.
+
+**Pendente:**
+
+1. **11/12:** confirmar um dia inteiro de loja no Neon (PDV, caixa, pedidos,
+   fechamento). Venda no PDV ainda não foi testada em uso real.
+2. **12/12, à noite:** se o dia 11 foi normal, excluir o RDS
+   `sistematiza-erp-dev` (us-east-2). Os créditos da AWS acabam por volta de
+   12/12; depois disso ele custa cerca de US$ 0,60 por dia. Antes de excluir:
+   - fazer um último `pg_dump`;
+   - na exclusão, **desmarcar** "Create final snapshot" e "Retain automated
+     backups".
+   Se houver qualquer problema no dia 11, **não excluir**.
+3. **Alguns dias depois de excluir:** conferir em AWS Billing → Bills se a
+   cobrança zerou.
+4. **Uma vez por dia na primeira semana:** ver o consumo de Compute no Neon
+   (`sistematiza-db` → Usage). As telas só se atualizam sozinhas das 07h às
+   20h (`lib/atualizacaoAutomatica.ts`), para o banco poder dormir à noite.
+5. **`.env.local` do Fabiano:** as linhas `DB_*` ainda apontam para o RDS, e
+   as `NEON_DB_*` para o Neon. Depois de excluir o RDS, passar os valores do
+   Neon para `DB_*` e apagar as `NEON_DB_*`.
+6. **Vercel no plano Hobby:** os termos da Vercel proíbem uso comercial nesse
+   plano. Falta decidir se migra para o Pro.
+
+---
+
 ## 0. TESTES PENDENTES — nada disso foi validado em uso real
 
 Três frentes construídas e não testadas. Enquanto ninguém usou, é teoria.
