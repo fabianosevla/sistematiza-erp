@@ -23,7 +23,40 @@ const isPublicRoute = createRouteMatcher([
   '/api/:tenant/cardapio/evento',
 ])
 
+// Modo manutenção: com MANUTENCAO=1 na Vercel (e um novo deploy), todo acesso
+// recebe 503 — telas, API, cardápio público e crons. Para voltar, remover a
+// variável e fazer deploy de novo.
+const PAGINA_MANUTENCAO = `<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sistematiza.ai — indisponível</title>
+<style>
+  body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#f7f7f8;color:#1f2933}
+  .caixa{max-width:440px;margin:16px;padding:32px;background:#fff;border:1px solid #e4e7eb;border-radius:12px;text-align:center}
+  .marca{font-size:22px;font-weight:700;margin-bottom:20px}.marca span{color:#2ecc71}
+  h1{font-size:18px;margin:0 0 12px;color:#c0392b}
+  p{margin:0;line-height:1.5;color:#52606d}
+</style></head>
+<body><div class="caixa">
+  <div class="marca">Sistematiza<span>.ai</span></div>
+  <h1>Erro de conexão com o banco de dados</h1>
+  <p>O sistema está temporariamente indisponível. Tente novamente mais tarde.</p>
+</div></body></html>`
+
 export default clerkMiddleware((auth, req) => {
+  if (process.env.MANUTENCAO === '1') {
+    if (req.nextUrl.pathname.startsWith('/api')) {
+      return NextResponse.json(
+        { error: 'Erro de conexão com o banco de dados. Tente novamente mais tarde.' },
+        { status: 503 },
+      )
+    }
+    return new NextResponse(PAGINA_MANUTENCAO, {
+      status: 503,
+      headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'retry-after': '3600' },
+    })
+  }
   if (!isPublicRoute(req)) {
     auth().protect()
   }
