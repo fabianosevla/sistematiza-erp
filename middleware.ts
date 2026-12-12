@@ -44,8 +44,17 @@ const PAGINA_MANUTENCAO = `<!doctype html>
   <p>O sistema está temporariamente indisponível. Tente novamente mais tarde.</p>
 </div></body></html>`
 
+// Cardápio fora do ar a pedido do Fabiano (12/12/2026): a página pública, a
+// API dela e a tela interna Cardápio Digital respondem com o aviso de erro
+// de banco. Para voltar, remover este matcher e a condição que o usa.
+const isCardapioFora = createRouteMatcher([
+  '/cardapio(.*)',
+  '/api/:tenant/cardapio(.*)',
+  '/:tenant/cardapio-digital(.*)',
+])
+
 export default clerkMiddleware((auth, req) => {
-  if (process.env.MANUTENCAO === '1') {
+  if (process.env.MANUTENCAO === '1' || isCardapioFora(req)) {
     if (req.nextUrl.pathname.startsWith('/api')) {
       return NextResponse.json(
         { error: 'Erro de conexão com o banco de dados. Tente novamente mais tarde.' },
