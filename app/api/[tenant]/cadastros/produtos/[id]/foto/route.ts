@@ -3,7 +3,7 @@
 // Upload da foto do produto para o cardápio online. Rota AUTENTICADA — só o
 // gerencial sobe foto, o cardápio público só lê a URL salva.
 //
-// Vai para o banco (lib/imagens/armazenamento.ts), em versões reduzidas. Até
+// Vai para o banco (lib/imagens/armazenamento.ts), do jeito que foi enviada. Até
 // 28/12/2026 ia para o Vercel Blob, que foi bloqueado por limite do plano.
 import type { NextRequest } from 'next/server'
 import { salvarImagem, removerImagem } from '@/lib/imagens/armazenamento'
@@ -41,7 +41,7 @@ export async function POST(req: NextRequest, { params }: Params) {
       const atual   = await service.findById(Number(params.id))
       if (!atual) return notFound('Produto não encontrado')
 
-      const url    = await salvarImagem(tenant.schemaName, 'produto', Buffer.from(await file.arrayBuffer()))
+      const url    = await salvarImagem(tenant.schemaName, 'produto', Buffer.from(await file.arrayBuffer()), file.type)
       const result = await service.update(Number(params.id), { fotoUrl: url }, uid)
       if ('error' in result) {
         await removerImagem(tenant.schemaName, url)

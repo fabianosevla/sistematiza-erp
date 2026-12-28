@@ -11,8 +11,8 @@
 //      dá erro.
 //   2. Para cada produto (t_produto.foto_url) e capa do cardápio
 //      (t_configuracoes_tenant.cardapio_banner_url) que ainda apontam para o
-//      Blob, baixa a foto, grava as versões reduzidas no banco e troca o
-//      endereço. Foto que não baixa (Blob bloqueado) é só listada; o
+//      Blob, baixa a foto, grava no banco exatamente como está (sem
+//      redimensionar nem recomprimir) e troca o endereço. Foto que não baixa (Blob bloqueado) é só listada; o
 //      endereço antigo fica como está, para tentar de novo depois.
 //
 // Usa DB_HOST, DB_NAME, DB_USER e DB_PASSWORD do .env.local — que precisam
@@ -24,14 +24,9 @@
 // Pode rodar quantas vezes quiser: o que já está no banco é pulado.
 require('dotenv').config({ path: '.env.local' })
 const { Pool } = require('pg')
-const sharp = require('sharp')
 
 const APLICAR = process.argv.includes('--aplicar')
 const PREFIXO = '/api/imagem/'
-const LARGURA = {
-  produto: { grande: 1000, mini: 400 },
-  banner:  { grande: 1600, mini: 600 },
-}
 
 const pool = new Pool({
   host:     process.env.DB_HOST,
@@ -43,30 +38,30 @@ const pool = new Pool({
   max:      2,
 })
 
-const reduzir = (buf, largura) =>
-  sharp(buf).rotate().resize({ width: largura, withoutEnlargement: true }).webp({ quality: 78 }).toBuffer()
+function tipoDoArquivo(url, cabecalho) {
+  if (cabecalho && cabecalho.startsWith('image/')) return cabecalho.split(';')[0]
+  if (/\.png(\?|$)/i.test(url)) return 'image/png'
+  if (/\.webp(\?|$)/i.test(url)) return 'image/webp'
+  return 'image/jpeg'
+}
 
 async function baixar(url) {
   try {
     const r = await fetch(url)
     if (!r.ok) return { erro: `HTTP ${r.status}` }
-    return { buf: Buffer.from(await r.arrayBuffer()) }
+    return { buf: Buffer.from(await r.arrayBuffer()), tipo: tipoDoArquivo(url, r.headers.get('content-type')) }
   } catch (e) {
     return { erro: e.message }
   }
 }
 
-async function gravar(schema, tipo, buf) {
-  const [grande, mini] = await Promise.all([
-    reduzir(buf, LARGURA[tipo].grande),
-    reduzir(buf, LARGURA[tipo].mini),
-  ])
+async function gravar(schema, tipo, buf, contentType) {
   const r = await pool.query(
-    `INSERT INTO public.t_imagem_cardapio (tenant_schema, tipo, grande, mini)
+    `INSERT INTO public.t_imagem_cardapio (tenant_schema, tipo, content_type, conteudo)
      VALUES ($1, $2, $3, $4) RETURNING id`,
-    [schema, tipo, grande, mini],
+    [schema, tipo, contentType, buf],
   )
-  return { url: `${PREFIXO}${r.rows[0].id}`, kb: Math.round((grande.length + mini.length) / 1024) }
+  return `${PREFIXO}${r.rows[0].id}`
 }
 
 async function main() {
@@ -83,8 +78,8 @@ async function main() {
         id            serial PRIMARY KEY,
         tenant_schema varchar(63) NOT NULL,
         tipo          varchar(20) NOT NULL,
-        grande        bytea       NOT NULL,
-        mini          bytea       NOT NULL,
+        content_type  varchar(50) NOT NULL,
+        conteudo      bytea       NOT NULL,
         created_at    timestamptz NOT NULL DEFAULT now()
       )`)
     await pool.query(`CREATE INDEX t_imagem_cardapio_tenant ON public.t_imagem_cardapio (tenant_schema)`)
@@ -124,7 +119,7 @@ async function main() {
     console.log(`\n${schema}: ${itens.length} foto(s) fora do banco`)
 
     for (const it of itens) {
-      const { buf, erro } = await baixar(it.url)
+      const { buf, tipo, erro } = await baixar(it.url)
       if (erro) {
         falhas++
         console.log(`  NAO BAIXOU (${erro})  ${it.nome}`)
@@ -134,14 +129,14 @@ async function main() {
         console.log(`  baixa ok (${Math.round(buf.length / 1024)} KB)  ${it.nome}`)
         continue
       }
-      const { url, kb } = await gravar(schema, it.tipo, buf)
+      const url = await gravar(schema, it.tipo, buf, tipo)
       if (it.tipo === 'produto') {
         await pool.query(`UPDATE "${schema}".t_produto SET foto_url = $1 WHERE produto_id = $2`, [url, it.id])
       } else {
         await pool.query(`UPDATE "${schema}".t_configuracoes_tenant SET cardapio_banner_url = $1`, [url])
       }
       migradas++
-      console.log(`  migrada: ${Math.round(buf.length / 1024)} KB -> ${kb} KB  ${it.nome}`)
+      console.log(`  migrada (${Math.round(buf.length / 1024)} KB)  ${it.nome}`)
     }
   }
 

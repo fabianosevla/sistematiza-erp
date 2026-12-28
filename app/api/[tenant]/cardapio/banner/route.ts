@@ -1,7 +1,7 @@
 // ESTE ARQUIVO VAI EM: app/api/[tenant]/cardapio/banner/route.ts
 //
-// Upload da foto de fundo/capa do Cardápio Digital, gravada no banco em
-// versões reduzidas (lib/imagens/armazenamento.ts). Mesmo padrão da foto de
+// Upload da foto de fundo/capa do Cardápio Digital, gravada no banco do
+// jeito que foi enviada (lib/imagens/armazenamento.ts). Mesmo padrão da foto de
 // produto (app/api/[tenant]/cadastros/produtos/[id]/foto/route.ts) — rota
 // AUTENTICADA, exige admin (é ajuste de layout, mesma régua do resto da
 // tela de Cardápio Digital).
@@ -32,7 +32,7 @@ export async function POST(req: NextRequest, { params }: Params) {
     if (!TIPOS_ACEITOS.includes(file.type)) return badRequest('Use JPG, PNG ou WEBP')
     if (file.size > TAMANHO_MAXIMO) return badRequest('Imagem acima de 4 MB')
 
-    const url = await salvarImagem(tenant.schemaName, 'banner', Buffer.from(await file.arrayBuffer()))
+    const url = await salvarImagem(tenant.schemaName, 'banner', Buffer.from(await file.arrayBuffer()), file.type)
 
     const client = await pool.connect()
     try {

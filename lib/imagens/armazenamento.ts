@@ -2,44 +2,29 @@
 // public.t_imagem_cardapio, em vez do Vercel Blob.
 //
 // Por quê (28/12/2026): o Blob do plano Hobby tem 10 GB de transferência por
-// mês e foi bloqueado ao estourar — o cardápio baixava a foto original a cada
-// visita. Agora cada upload vira duas versões WEBP reduzidas (grande e mini),
-// servidas por /api/imagem/[id] com cache longo na CDN da Vercel: o banco só
-// é lido na primeira vez que cada foto é pedida.
+// mês e foi bloqueado ao estourar. A foto é guardada exatamente como foi
+// enviada, sem redimensionar nem recomprimir, e servida por /api/imagem/[id]
+// com cache longo na CDN da Vercel: o banco só é lido na primeira vez que
+// cada foto é pedida.
 //
 // A tabela é criada por scripts/migrar-imagens-para-banco.js.
-import sharp from 'sharp'
 import { pool } from '@/lib/db/connection'
 
 export type TipoImagem = 'produto' | 'banner'
 
-// Largura máxima de cada versão, em pixels. A mini é a da lista do cardápio;
-// a grande, a da ficha do produto aberta e a da capa.
-const LARGURA = {
-  produto: { grande: 1000, mini: 400 },
-  banner:  { grande: 1600, mini: 600 },
-} as const
-
 const PREFIXO = '/api/imagem/'
 
-async function reduzir(entrada: Buffer, largura: number): Promise<Buffer> {
-  return sharp(entrada)
-    .rotate() // respeita a orientação da câmera do celular
-    .resize({ width: largura, withoutEnlargement: true })
-    .webp({ quality: 78 })
-    .toBuffer()
-}
-
 /** Grava a imagem e devolve o endereço que vai para foto_url / cardapio_banner_url. */
-export async function salvarImagem(schemaName: string, tipo: TipoImagem, entrada: Buffer): Promise<string> {
-  const [grande, mini] = await Promise.all([
-    reduzir(entrada, LARGURA[tipo].grande),
-    reduzir(entrada, LARGURA[tipo].mini),
-  ])
+export async function salvarImagem(
+  schemaName: string,
+  tipo: TipoImagem,
+  conteudo: Buffer,
+  contentType: string,
+): Promise<string> {
   const r = await pool.query(
-    `INSERT INTO public.t_imagem_cardapio (tenant_schema, tipo, grande, mini)
+    `INSERT INTO public.t_imagem_cardapio (tenant_schema, tipo, content_type, conteudo)
      VALUES ($1, $2, $3, $4) RETURNING id`,
-    [schemaName, tipo, grande, mini],
+    [schemaName, tipo, contentType, conteudo],
   )
   return `${PREFIXO}${r.rows[0].id}`
 }
