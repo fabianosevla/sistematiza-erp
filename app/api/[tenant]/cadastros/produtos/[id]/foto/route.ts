@@ -3,10 +3,10 @@
 // Upload da foto do produto para o cardápio online. Rota AUTENTICADA — só o
 // gerencial sobe foto, o cardápio público só lê a URL salva.
 //
-// Vai para o Vercel Blob porque a Vercel não tem disco persistente: salvar
-// em app/public sumiria no próximo deploy.
+// Vai para o banco (lib/imagens/armazenamento.ts), em versões reduzidas. Até
+// 28/12/2026 ia para o Vercel Blob, que foi bloqueado por limite do plano.
 import type { NextRequest } from 'next/server'
-import { put, del } from '@vercel/blob'
+import { salvarImagem, removerImagem } from '@/lib/imagens/armazenamento'
 import { resolveTenant } from '@/lib/auth/tenant'
 import { exigirModulo } from '@/lib/auth/permissoes'
 import { getDbForTenant } from '@/lib/db/connection'
@@ -34,18 +34,21 @@ export async function POST(req: NextRequest, { params }: Params) {
     if (!TIPOS_ACEITOS.includes(file.type)) return badRequest('Use JPG, PNG ou WEBP')
     if (file.size > TAMANHO_MAXIMO) return badRequest('Imagem acima de 4 MB')
 
-    const extensao = file.type === 'image/png' ? 'png' : file.type === 'image/webp' ? 'webp' : 'jpg'
-    const caminho  = `cardapio/${tenant.schemaName}/produto-${params.id}-${Date.now()}.${extensao}`
-
-    const blob = await put(caminho, file, { access: 'public' })
-
     const { db, release } = await getDbForTenant(tenant.schemaName)
     try {
       const uid     = await usuarioAtualIdDb(db)
       const service = new ProdutoService(db)
-      const result  = await service.update(Number(params.id), { fotoUrl: blob.url }, uid)
-      if ('error' in result) return notFound('Produto não encontrado')
-      return ok({ fotoUrl: blob.url })
+      const atual   = await service.findById(Number(params.id))
+      if (!atual) return notFound('Produto não encontrado')
+
+      const url    = await salvarImagem(tenant.schemaName, 'produto', Buffer.from(await file.arrayBuffer()))
+      const result = await service.update(Number(params.id), { fotoUrl: url }, uid)
+      if ('error' in result) {
+        await removerImagem(tenant.schemaName, url)
+        return notFound('Produto não encontrado')
+      }
+      await removerImagem(tenant.schemaName, atual.fotoUrl)
+      return ok({ fotoUrl: url })
     } finally {
       release()
     }
@@ -65,15 +68,9 @@ export async function DELETE(req: NextRequest, { params }: Params) {
       const atual   = await service.findById(Number(params.id))
       if (!atual) return notFound('Produto não encontrado')
 
-      // Apaga do Blob antes de limpar a coluna — se o del() falhar (ex.:
-      // arquivo já não existe), segue e limpa a coluna do mesmo jeito, pra
-      // não deixar o produto preso numa foto que não existe mais.
-      if (atual.fotoUrl) {
-        await del(atual.fotoUrl).catch(() => {})
-      }
-
       const result = await service.update(Number(params.id), { fotoUrl: null }, uid)
       if ('error' in result) return notFound('Produto não encontrado')
+      await removerImagem(tenant.schemaName, atual.fotoUrl)
       return ok({ fotoUrl: null })
     } finally {
       release()
