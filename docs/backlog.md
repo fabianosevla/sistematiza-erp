@@ -36,6 +36,28 @@ por suposição.
 
 ---
 
+## Fotos do cardápio fora do Vercel Blob (28/12/2026)
+
+O Blob `sistematiza-erp-blob` foi **bloqueado** pela Vercel ao passar de 10 GB
+de transferência no mês (plano Hobby; acesso só volta em 22/01/2027). As fotos
+do cardápio sumiram. O cardápio baixava a foto original a cada visita.
+
+**Feito no código:** as fotos de produto e a capa do cardápio passam a ficar
+no banco (`public.t_imagem_cardapio`), exatamente como foram enviadas (sem
+redução de qualidade), servidas por `/api/imagem/[id]` com cache de um ano na
+CDN da Vercel.
+
+**Pendente:**
+1. Rodar `scripts/migrar-imagens-para-banco.js --aplicar` **antes** do deploy:
+   o script cria a tabela. O `.env.local` precisa ter `DB_*` apontando para o
+   Neon.
+2. As fotos antigas não baixam enquanto o Blob estiver bloqueado. Reenviar
+   pela tela (Cadastros → Produtos e Cardápio Digital), ou rodar o script de
+   novo depois de 22/01/2027 para copiar as que faltarem.
+3. Depois de tudo migrado, o Blob pode ser excluído na Vercel.
+
+---
+
 ## Migração do banco AWS RDS → Neon (feita em 10/12/2026 à noite)
 
 **Feito.** Produção roda no Neon desde 10/12/2026, por volta das 22h.

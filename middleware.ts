@@ -21,6 +21,7 @@ const isPublicRoute = createRouteMatcher([
   '/api/:tenant/cardapio',
   '/api/:tenant/cardapio/mensagem',
   '/api/:tenant/cardapio/evento',
+  '/api/imagem/:id',
 ])
 
 export default clerkMiddleware((auth, req) => {

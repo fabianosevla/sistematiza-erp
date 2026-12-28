@@ -307,7 +307,7 @@ export default function CardapioPublico({ tenantSlug }: Props) {
                 {produtos.filter(p => (p.categoria || 'Cardápio') === cat).map(p => (
                   <div key={p.produtoId} className="bg-white rounded-xl border border-gray-100 overflow-hidden flex flex-col">
                     {p.fotoUrl ? (
-                      <img src={p.fotoUrl} alt="" onClick={() => setProdutoAberto(p)} className="w-full h-24 object-cover cursor-pointer" />
+                      <img src={p.fotoUrl} loading="lazy" alt="" onClick={() => setProdutoAberto(p)} className="w-full h-24 object-cover cursor-pointer" />
                     ) : (
                       <div className="w-full h-24 bg-gray-100" />
                     )}
@@ -341,7 +341,7 @@ export default function CardapioPublico({ tenantSlug }: Props) {
                 {produtos.filter(p => (p.categoria || 'Cardápio') === cat).map(p => (
                   <div key={p.produtoId} className="bg-white rounded-xl border border-gray-100 overflow-hidden">
                     {p.fotoUrl ? (
-                      <img src={p.fotoUrl} alt="" onClick={() => setProdutoAberto(p)} className="w-full h-36 object-cover cursor-pointer" />
+                      <img src={p.fotoUrl} loading="lazy" alt="" onClick={() => setProdutoAberto(p)} className="w-full h-36 object-cover cursor-pointer" />
                     ) : (
                       <div className="w-full h-36 bg-gray-100" />
                     )}
@@ -363,7 +363,7 @@ export default function CardapioPublico({ tenantSlug }: Props) {
                 {produtos.filter(p => (p.categoria || 'Cardápio') === cat).map(p => (
                   <div key={p.produtoId} className="bg-white rounded-xl border border-gray-100 p-3 flex gap-3 items-center">
                     {p.fotoUrl ? (
-                      <img src={p.fotoUrl} alt="" onClick={() => setProdutoAberto(p)} className="w-16 h-16 rounded-lg object-cover flex-shrink-0 cursor-pointer" />
+                      <img src={p.fotoUrl} loading="lazy" alt="" onClick={() => setProdutoAberto(p)} className="w-16 h-16 rounded-lg object-cover flex-shrink-0 cursor-pointer" />
                     ) : (
                       <div className="w-16 h-16 rounded-lg bg-gray-100 flex-shrink-0" />
                     )}
